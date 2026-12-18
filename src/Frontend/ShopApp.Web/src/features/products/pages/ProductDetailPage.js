@@ -53,7 +53,8 @@ function resolveVariant(variants, selected, requiredNames) {
 /** Whether `candidateValue` for `groupName` is still reachable given the rest of the current selection. */
 function isValueReachable(variants, selected, groupName, candidateValue, requiredNames) {
   const trial = { ...selected, [groupName]: candidateValue };
-  return variants.some((v) => variantMatchesSelection(v, trial, requiredNames));
+  // Only groups that have a value can constrain reachability; unselected groups match anything.
+  return variants.some((v) => variantMatchesSelection(v, trial, requiredNames.filter((name) => trial[name])));
 }
 
 // ─── DOM helpers ─────────────────────────────────────────────────────────

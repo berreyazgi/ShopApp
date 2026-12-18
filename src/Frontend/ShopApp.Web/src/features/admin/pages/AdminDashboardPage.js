@@ -13,7 +13,7 @@ import { createAdminPageHeader } from '../components/AdminPageHeader.js';
 import { createAdminMetricCard } from '../components/AdminMetricCard.js';
 import { createAdminStatusBadge } from '../components/AdminStatusBadge.js';
 import { createProductStockBadge } from '../components/AdminProductCard.js';
-import { getAdminDashboard } from '../services/adminService.js';
+import { getAdminDashboard } from '../../dashboard/services/adminDashboardService.js';
 import { createLoadingState, createEmptyState, createErrorState } from '../../../shared/components/StateView/StateView.js';
 import { formatPrice } from '../../../shared/utils/format.js';
 

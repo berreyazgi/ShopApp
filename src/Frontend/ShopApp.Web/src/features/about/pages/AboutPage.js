@@ -9,6 +9,7 @@
  */
 
 import { createIcon } from '../../../shared/components/Icon/Icon.js';
+import { createFeatureBenefits } from '../../home/components/FeatureBenefits.js';
 
 /**
  * @param {{ params: object }} _options
@@ -251,6 +252,8 @@ export default function AboutPage(_options = {}) {
     featuresSection.appendChild(featuresContainer);
     element.appendChild(featuresSection);
 
+    // 5. Shopping benefits banner, reused from the home feature.
+    element.appendChild(createFeatureBenefits().element);
   }
 
   function destroy() {

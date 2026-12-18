@@ -1,5 +1,5 @@
 /**
- * adminService.js — Admin Dashboard API Service
+ * adminDashboardService.js — Admin Dashboard API Service
  *
  * Wraps the real Admin Dashboard endpoint using the shared apiClient.
  * Backend: GET /api/admin/dashboard (AdminDashboardController, Admin only),

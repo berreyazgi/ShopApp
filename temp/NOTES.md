@@ -247,3 +247,25 @@ The two bullets above are now **superseded** by this pass — kept above for his
 - `GET /api/urun/{id}` is the complete customer product-detail payload: it loads category, images, product-level `Ozellikler`, and active `Varyantlar` through `GetUrunQuery`.
 - The dedicated public collection reads are `/api/urun/{urunId}/ozellikler` (ordered by `Siralama`) and `/api/urun/{urunId}/varyantlar` (active variants only). They remain MediatR query handlers; controllers do not access `IShopAppDbContext`.
 - `GetUrunQuery(IncludePassive: true)` remains the admin detail path and includes passive variants. The frontend product-detail service consumes the nested collections from its single `GET /api/urun/{id}` response instead of issuing redundant requests.
+
+## Production Deployment Setup (2026-12-18)
+- Production = `compose.production.yml` + `.env.production` (from `.env.example`); guide in `docs/DEPLOYMENT.md`. Dev `docker-compose.yml` is unchanged except explicit `Cors__FrontendOrigins__0/1` (needed because CORS origins moved out of the base file).
+- `appsettings.json` must stay secret-free and dev-free: it ships in the image. Localhost CORS origins and the dev connection string now live in `appsettings.Development.json`, which `.dockerignore` excludes. Config arrays merge **by index**, so never put origins in the base file (env `Cors__FrontendOrigins__0` would only replace index 0).
+- `ShopAppDbContextFactory` (design-time EF) now also reads `appsettings.Development.json` and environment variables.
+- First admin: `IdentityRoleSeeder.SeedAdminAsync` reads `AdminSeed:Email/Password` and creates an Admin only when no Admin exists and the e-mail is unregistered; it never promotes existing users. Tests: `Features/Auth/AdminSeedTests.cs` (InMemory needs `TransactionIgnoredWarning` ignored; default Identity options there require a non-alphanumeric char, unlike production).
+- `GET /health` checks DB connectivity (anonymous). `UseForwardedHeaders` trusts only `ForwardedHeaders:KnownNetworks` (compose subnet). HSTS is skipped for localhost hosts by design.
+- Frontend runtime config: `/config.js` (classic script before the module) sets `window.__SHOPAPP_CONFIG__`; Pages build runs `npm run build:pages` → `scripts/build-pages.mjs`, which writes a clean allowlisted `dist/` (index.html, generated config.js, js/css/images under src/). https only; fails before touching dist/ without `SHOPAPP_API_BASE_URL`. No `_redirects`/`404.html`: Pages SPA fallback relies on there being no top-level `404.html`.
+- `POST /api/siparis` requires a saved delivery address server-side (409 otherwise), not only in the UI.
+- `deploy/seed/demo-data.sql` uses fixed UUIDs + `ON CONFLICT DO NOTHING`; images point at bundled `/src/assets/images/products/*` on the Pages origin.
+
+## Deployment Finalization (2026-12-18)
+- Stale frontend tests fixed per user decision: tests now assert the current UI (detail modal + "view" buttons removed in dac0134; profile link label "Hakkımızda" since 930830b). Before this, `tests/adminPages.test.js` failed at import, so ~32 of its tests never ran.
+- `adminService.js` moved to `src/features/dashboard/services/adminDashboardService.js`: nothing under `src/features/admin/` may contain `apiClient.`/`fetch(` (two audit tests scan the whole folder recursively).
+- About page now mounts the shared `createFeatureBenefits()` banner (from home), as its test always required.
+- Bug fixed in `ProductDetailPage.js` `isValueReachable`: unselected option groups were compared as `undefined`, so for products with both Beden and Renk every option was disabled and nothing could be added to the basket. Only covered by the Playwright E2E (`deploy/e2e`), not by a unit test.
+- Frontend register/admin-register forms require a special character in passwords; the backend Identity policy does not (`RequireNonAlphanumeric = false`). Intentionally left as is.
+- Address form requires a 5-digit postal code. `POST /api/siparis` returns 409 without a saved address.
+- Deployment scripts: `deploy/scripts/init-env.sh` (generates .env.production, mode 600, never prints secrets), `seed-demo.sh` (prod compose project only, refuses before migrations), `smoke.sh` (19 checks; API_URL/ORIGIN/ADMIN_* via env; prompts for the admin password).
+- With `ALLOWED_HOSTS=<host>;localhost`, requests to `127.0.0.1` get 400: use `localhost` for local checks. The compose healthcheck sends `Host: localhost`.
+- Playwright starts `webServer` before `globalSetup`, so the E2E build runs inside the webServer command (`deploy/e2e/build-dist.js`). `E2E_CHANNEL=chrome` uses the installed Chrome instead of downloading a browser.
+- Seed variant colours were corrected from the actual photos: the image filenames (nike-pegasus, new-balance-fuelcell, etc.) do not describe the pictures. Several bundled photos visibly show real-brand logos.

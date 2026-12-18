@@ -305,7 +305,6 @@ import { createProductStockBadge, createAdminProductCard } from '../src/Frontend
 import { createAdminProductGrid } from '../src/Frontend/ShopApp.Web/src/features/admin/components/AdminProductGrid.js';
 import { createAdminProductList } from '../src/Frontend/ShopApp.Web/src/features/admin/components/AdminProductList.js';
 import { createAdminProductFormModal } from '../src/Frontend/ShopApp.Web/src/features/admin/components/AdminProductFormModal.js';
-import { createAdminProductDetailModal } from '../src/Frontend/ShopApp.Web/src/features/admin/components/AdminProductDetailModal.js';
 
 // ── 1. Routes Verification ──
 test('Admin routes are properly registered with role guard', () => {
@@ -626,13 +625,11 @@ test('createAdminProductCard renders supplied product and triggers callbacks', (
     imageUrl: '/images/products/shirt.jpg',
   };
 
-  let viewedProduct = null;
   let editedProduct = null;
   let deletedProduct = null;
 
   const card = createAdminProductCard({
     product: dummyProduct,
-    onView: (p) => { viewedProduct = p; },
     onEdit: (p) => { editedProduct = p; },
     onDelete: (p) => { deletedProduct = p; },
   });
@@ -646,15 +643,13 @@ test('createAdminProductCard renders supplied product and triggers callbacks', (
 
   // Test Action Buttons
   const buttons = card.querySelectorAll('button');
-  assert.equal(buttons.length, 3, 'Card must have 3 action buttons (View, Edit, Delete)');
+  // The View action and its detail modal were removed intentionally (commit dac0134).
+  assert.equal(buttons.length, 2, 'Card must have 2 action buttons (Edit, Delete)');
 
   buttons[0].dispatchEvent({ type: 'click' });
-  assert.equal(viewedProduct?.id, 'prod-101', 'View button must fire onView');
-
-  buttons[1].dispatchEvent({ type: 'click' });
   assert.equal(editedProduct?.id, 'prod-101', 'Edit button must fire onEdit');
 
-  buttons[2].dispatchEvent({ type: 'click' });
+  buttons[1].dispatchEvent({ type: 'click' });
   assert.equal(deletedProduct?.id, 'prod-101', 'Delete button must fire onDelete');
 });
 
@@ -813,38 +808,6 @@ test('createAdminProductFormModal preserves isActive:false (passive) instead of 
   assert.equal(saved.isActive, false, 'Saving without touching the checkbox must not flip false to true');
 
   modal.close();
-});
-
-// ── 14. AdminProductDetailModal Read-Only Inspection Tests ──
-test('createAdminProductDetailModal displays full product details and fires onEdit', () => {
-  const product = {
-    id: 'p-detail',
-    name: 'Spor Koşu Ayakkabısı',
-    sku: 'AYK-777',
-    category: 'Spor',
-    price: 2400,
-    stock: 2,
-    isActive: true,
-    description: 'Yüksek yastıklama sunan profesyonel koşu ayakkabısı.',
-  };
-
-  let editTriggered = false;
-  const detailModal = createAdminProductDetailModal({
-    product,
-    onEdit: () => { editTriggered = true; },
-  });
-
-  assert.ok(detailModal.element.textContent.includes('Spor Koşu Ayakkabısı'));
-  assert.ok(detailModal.element.textContent.includes('AYK-777'));
-  assert.ok(detailModal.element.textContent.includes('Spor'));
-  assert.ok(detailModal.element.textContent.includes('Düşük Stok (Son 2 Adet)'));
-  assert.ok(detailModal.element.textContent.includes('Yüksek yastıklama'));
-
-  const editBtn = detailModal.element.querySelectorAll('.admin-modal__footer button')[1];
-  editBtn.dispatchEvent({ type: 'click' });
-  assert.equal(editTriggered, true, 'Clicking edit button in details modal must fire onEdit');
-
-  detailModal.close();
 });
 
 // ── 15. AdminProductsPage Integration: Grid/List, Filtering, Sorting, States ──
@@ -1020,12 +983,10 @@ test('AdminCustomersPage renders customer records, filters by search, and trigge
 
   let toggledId = null;
   let toggledStatus = null;
-  let viewedCustomer = null;
 
   const page = AdminCustomersPage({
     customers: mockCustomers,
     pageSize: 10,
-    onViewCustomer: (c) => { viewedCustomer = c; },
     onUpdateCustomerStatus: (id, status) => {
       toggledId = id;
       toggledStatus = status;
@@ -1050,19 +1011,15 @@ test('AdminCustomersPage renders customer records, filters by search, and trigge
   searchInput.dispatchEvent({ type: 'input' });
   assert.equal(page.element.querySelectorAll('tbody tr').length, 2);
 
-  // Test View Action
+  // The "İncele" (view) action was removed intentionally (commit dac0134).
   const viewBtns = page.element.querySelectorAll('.admin-table-btn').filter((b) => b.title === 'İncele');
-  assert.ok(viewBtns.length > 0);
-  viewBtns[0].dispatchEvent({ type: 'click' });
-  assert.ok(viewedCustomer);
-  assert.equal(viewedCustomer.id, 'c-1');
+  assert.equal(viewBtns.length, 0, 'View action must not be rendered');
 
-  // Test Status Toggle Action
+  // Test Status Toggle Action: one toggle button per row
   const toggleBtns = page.element.querySelectorAll('.admin-table-btn');
-  // First row has viewBtn (index 0) and toggleBtn (index 1)
-  assert.ok(toggleBtns.length >= 2);
-  const toggleBtn1 = toggleBtns[1];
-  assert.equal(toggleBtn1.title, 'Hesabı Pasife Al');
+  assert.equal(toggleBtns.length, 2);
+  assert.equal(toggleBtns[0].title, 'Hesabı Pasife Al');
+  assert.equal(toggleBtns[1].title, 'Hesabı Aktifleştir');
 
   page.destroy();
 });
@@ -1391,32 +1348,6 @@ test('createAdminProductFormModal never marks fields invalid for a network/serve
   const anyFieldInvalid = [...modal.element.querySelectorAll('.admin-form-input')]
     .some((el) => el.classList.contains('admin-form-input--invalid'));
   assert.equal(anyFieldInvalid, false, 'A 500/network failure must only show the general error box, never highlight random fields');
-
-  modal.close();
-});
-
-test('createAdminProductDetailModal renders multi-image gallery thumbnails and handles clicks', () => {
-  const product = {
-    id: 'p-multi',
-    name: 'Multi Gallery Ceket',
-    price: 950,
-    imageUrl: 'https://example.com/img1.jpg',
-    images: [
-      { imageUrl: 'https://example.com/img1.jpg', isMain: true },
-      { imageUrl: 'https://example.com/img2.jpg', isMain: false },
-    ],
-  };
-
-  const modal = createAdminProductDetailModal({ product });
-  const thumbs = modal.element.querySelectorAll('.admin-product-detail-modal__thumb-btn');
-  assert.equal(thumbs.length, 2, 'Should render 2 thumbnail buttons');
-
-  const mainImg = modal.element.querySelector('.admin-product-detail-modal__img');
-  assert.equal(mainImg.src, 'https://example.com/img1.jpg');
-
-  // Click on the second thumbnail to preview
-  thumbs[1].dispatchEvent({ type: 'click' });
-  assert.equal(mainImg.src, 'https://example.com/img2.jpg');
 
   modal.close();
 });

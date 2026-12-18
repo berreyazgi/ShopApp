@@ -6,7 +6,8 @@
   "description": "ShopApp Vanilla JS SPA Frontend",
   "scripts": {
     "dev": "npx -y serve -s . -l 3000",
-    "serve": "npx -y serve -s . -l 3000"
+    "serve": "npx -y serve -s . -l 3000",
+    "build:pages": "node scripts/build-pages.mjs"
   },
   "engines": {
     "node": ">=18"
