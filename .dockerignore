@@ -122,3 +122,9 @@ secrets.json
 docs/
 README.md
 *.md
+
+# Database backups and local tooling
+backups/
+*.dump
+*.sql.gz
+deploy/e2e/

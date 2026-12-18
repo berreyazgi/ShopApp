@@ -27,7 +27,7 @@ import {
   updateCategory,
   deleteCategory,
 } from '../../categories/services/categoryService.js';
-import { getDashboardSummary } from '../services/adminService.js';
+import { getDashboardSummary } from '../../dashboard/services/adminDashboardService.js';
 
 /**
  * @param {{

@@ -1,6 +1,8 @@
+using Microsoft.AspNetCore.HttpOverrides;
 using Microsoft.OpenApi.Models;
 using ShopApp.Application;
 using ShopApp.Infrastructure;
+using ShopApp.Infrastructure.Persistence.Context;
 using src.Monolith.ShopApp.Api.Services.Address;
 
 var builder = WebApplication.CreateBuilder(args);
@@ -22,6 +24,15 @@ builder.Services.AddCors(options =>
         .WithOrigins(frontendOrigins)
         .AllowAnyHeader()
         .AllowAnyMethod());
+});
+
+// Cloudflare Tunnel (cloudflared) terminates TLS and forwards plain HTTP; trust its
+// X-Forwarded-* headers only from the configured private networks (e.g. the compose network).
+builder.Services.Configure<ForwardedHeadersOptions>(options =>
+{
+    options.ForwardedHeaders = ForwardedHeaders.XForwardedFor | ForwardedHeaders.XForwardedProto;
+    foreach (var network in builder.Configuration.GetSection("ForwardedHeaders:KnownNetworks").Get<string[]>() ?? [])
+        options.KnownIPNetworks.Add(System.Net.IPNetwork.Parse(network));
 });
 
 builder.Services.AddControllers();
@@ -54,6 +65,8 @@ builder.Services.AddSwaggerGen(options =>
 
 var app = builder.Build();
 
+app.UseForwardedHeaders();
+
 var supportedCultures = new[] { "tr-TR" };
 app.UseRequestLocalization(new RequestLocalizationOptions()
     .SetDefaultCulture(supportedCultures[0])
@@ -70,10 +83,17 @@ if (app.Environment.IsDevelopment())
     });
 }
 
+else
+{
+    app.UseHsts();
+}
+
 app.UseHttpsRedirection();
 app.UseCors("AllowFrontend");
 app.UseAuthentication();
 app.UseAuthorization();
 app.MapControllers();
+app.MapGet("/health", async (ShopAppDbContext db, CancellationToken ct) =>
+    await db.Database.CanConnectAsync(ct) ? Results.Ok(new { status = "Healthy" }) : Results.StatusCode(StatusCodes.Status503ServiceUnavailable));
 
 app.Run();

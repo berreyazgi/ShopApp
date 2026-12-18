@@ -265,7 +265,9 @@ test('createProfileSidebar renders dynamic initials avatar, customer name, and e
   assert.equal(sidebarText.includes('Sıkça Sorulan Sorular'), false, 'Sıkça Sorulan Sorular must be removed from sidebar');
   assert.ok(sidebarText.includes('Hesabım'));
   assert.ok(sidebarText.includes('Siparişlerim'));
-  assert.ok(sidebarText.includes('Bize Ulaşın'));
+  // Contact link was relabelled to match its /hakkimizda target (commit 930830b).
+  assert.ok(sidebarText.includes('Hakkımızda'));
+  assert.equal(sidebarText.includes('Bize Ulaşın'), false);
 });
 
 test('createWelcomeBanner greets customer by real first name', () => {

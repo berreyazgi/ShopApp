@@ -139,6 +139,16 @@ internal sealed class InfrastructureInitializer(
         {
             logger.LogError(ex, "Identity role seed failed.");
         }
+
+        try
+        {
+            if (await IdentityRoleSeeder.SeedAdminAsync(scope.ServiceProvider))
+                logger.LogInformation("Initial administrator account created from AdminSeed configuration.");
+        }
+        catch (Exception ex)
+        {
+            logger.LogError(ex, "Initial administrator seed failed.");
+        }
     }
 
     public Task StopAsync(CancellationToken cancellationToken) => Task.CompletedTask;
